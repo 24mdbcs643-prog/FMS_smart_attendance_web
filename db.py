@@ -1,4 +1,5 @@
 """MySQL connection and query helpers using PyMySQL."""
+import os
 from contextlib import contextmanager
 import pymysql
 from pymysql.cursors import DictCursor
@@ -21,6 +22,12 @@ def get_connection(include_db=True):
         kwargs["database"] = Config.DB_NAME
     if Config.DB_SSL_CA:
         kwargs["ssl"] = {"ca": Config.DB_SSL_CA}
+    elif Config.DB_HOST not in ("127.0.0.1", "localhost") and (
+        Config.DB_PORT == 4000 or "tidbcloud.com" in Config.DB_HOST
+    ):
+        # TiDB Cloud Serverless requires TLS; use system CA bundle if available
+        system_ca = "/etc/ssl/certs/ca-certificates.crt"
+        kwargs["ssl"] = {"ca": system_ca} if os.path.exists(system_ca) else {"ssl": True}
     return pymysql.connect(**kwargs)
 
 
