@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block title %}Students{% endblock %}
+{% block page_title %}Students{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <form method="GET" class="inline-actions" style="flex:1;">
+      <select name="class_id" style="width:auto;min-width:170px;">
+        <option value="">All Accessible Classes</option>
+        {% for c in classes %}
+          <option value="{{ c.id }}" {% if selected_class_id == c.id %}selected{% endif %}>
+            {{ c.class_name }} ({{ c.section }})
+          </option>
+        {% endfor %}
+      </select>
+      <input type="text" name="q" value="{{ search }}" placeholder="Search name, roll #, father..." style="max-width:260px;">
+      <button type="submit" class="btn btn-secondary">Filter</button>
+    </form>
+    <div class="inline-actions">
+      <a href="{{ url_for('students.qr_cards', class_id=selected_class_id) }}" class="btn btn-outline">Print QR Cards</a>
+      {% if current_user.role == 'admin' %}
+        <a href="{{ url_for('students.import_csv') }}" class="btn btn-secondary">Import CSV</a>
+      {% endif %}
+      {% if manageable_classes %}
+        <button type="button" class="btn btn-primary" onclick="openModal('addStudentModal')">+ Add Student</button>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>QR</th>
+          <th>Roll #</th>
+          <th>Full Name</th>
+          <th>Class</th>
+          <th>Father's Name</th>
+          <th>Parent Phone</th>
+          <th>Student Phone</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in students %}
+        {% set can_edit = (current_user.role == 'admin') or (s.class_id in incharge_ids) %}
+        <tr>
+          <td><img src="{{ url_for('students.student_qr_png', student_id=s.id) }}" alt="QR" width="42" height="42" style="border:1px solid #e2e8f0;border-radius:4px;"></td>
+          <td><strong>{{ s.roll_number }}</strong></td>
+          <td>{{ s.full_name }}</td>
+          <td>{{ s.class_name }} ({{ s.section }})</td>
+          <td>{{ s.father_name }}</td>
+          <td>{{ s.parent_phone }}</td>
+          <td>{{ s.student_phone or '-' }}</td>
+          <td>
+            {% if can_edit %}
+            <div class="inline-actions">
+              <button type="button" class="btn btn-outline btn-sm"
+                onclick="openEditStudent({{ s.id }}, {{ s.full_name|tojson }}, {{ s.roll_number|tojson }}, {{ s.class_id }}, {{ (s.student_phone or '')|tojson }}, {{ s.father_name|tojson }}, {{ s.parent_phone|tojson }})">
+                Edit
+              </button>
+              <form method="POST" action="{{ url_for('students.delete_student', student_id=s.id) }}" onsubmit="return confirm('Delete student {{ s.full_name }}?');">
+                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+              </form>
+            </div>
+            {% else %}
+              <span class="muted">View only</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="muted" style="text-align:center;padding:24px;">No students found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if manageable_classes %}
+<div class="modal-backdrop" id="addStudentModal">
+  <div class="modal-box">
+    <h3 class="card-title" style="margin-bottom:14px;">Add Student</h3>
+    <form method="POST" action="{{ url_for('students.create_student') }}">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Full Name *</label>
+          <input type="text" name="full_name" required>
+        </div>
+        <div class="form-group">
+          <label>Roll Number *</label>
+          <input type="text" name="roll_number" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Class & Section *</label>
+        <select name="class_id" required>
+          {% for c in manageable_classes %}
+            <option value="{{ c.id }}" {% if selected_class_id == c.id %}selected{% endif %}>{{ c.class_name }} ({{ c.section }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Father's Name *</label>
+          <input type="text" name="father_name" required>
+        </div>
+        <div class="form-group">
+          <label>Parent Contact *</label>
+          <input type="tel" name="parent_phone" placeholder="03XXXXXXXXX" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Student Contact (optional)</label>
+        <input type="tel" name="student_phone" placeholder="03XXXXXXXXX">
+      </div>
+      <p class="muted" style="margin-bottom:12px;">A unique QR code will be generated automatically.</p>
+      <div class="inline-actions" style="justify-content:flex-end;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('addStudentModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Student</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="editStudentModal">
+  <div class="modal-box">
+    <h3 class="card-title" style="margin-bottom:14px;">Edit Student</h3>
+    <form method="POST" id="editStudentForm">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Full Name *</label>
+          <input type="text" name="full_name" id="es_full_name" required>
+        </div>
+        <div class="form-group">
+          <label>Roll Number *</label>
+          <input type="text" name="roll_number" id="es_roll" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Class & Section *</label>
+        <select name="class_id" id="es_class" required>
+          {% for c in manageable_classes %}
+            <option value="{{ c.id }}">{{ c.class_name }} ({{ c.section }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Father's Name *</label>
+          <input type="text" name="father_name" id="es_father" required>
+        </div>
+        <div class="form-group">
+          <label>Parent Contact *</label>
+          <input type="tel" name="parent_phone" id="es_parent_phone" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Student Contact</label>
+        <input type="tel" name="student_phone" id="es_student_phone">
+      </div>
+      <div class="inline-actions" style="justify-content:flex-end;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('editStudentModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Update</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+function openEditStudent(id, name, roll, classId, sPhone, father, pPhone) {
+  document.getElementById("editStudentForm").action = `/students/${id}/edit`;
+  document.getElementById("es_full_name").value = name;
+  document.getElementById("es_roll").value = roll;
+  document.getElementById("es_class").value = classId;
+  document.getElementById("es_student_phone").value = sPhone;
+  document.getElementById("es_father").value = father;
+  document.getElementById("es_parent_phone").value = pPhone;
+  openModal("editStudentModal");
+}
+</script>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Daily Attendance Report{% endblock %}
+{% block page_title %}Daily Attendance Report{% endblock %}
+{% block content %}
+<div class="card">
+  <form method="GET" class="inline-actions" style="justify-content:space-between;">
+    <div class="inline-actions">
+      <input type="date" name="date" value="{{ selected_date }}" style="width:auto;">
+      <select name="class_id" style="width:auto;">
+        <option value="">All Classes</option>
+        {% for c in classes %}
+          <option value="{{ c.id }}" {% if selected_class_id == c.id %}selected{% endif %}>{{ c.class_name }} ({{ c.section }})</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-primary">View Report</button>
+    </div>
+    <a href="{{ url_for('reports.daily_report', date=selected_date, class_id=selected_class_id, export='csv') }}" class="btn btn-success">Export CSV</a>
+  </form>
+</div>
+
+<div class="card">
+  <h2 class="card-title" style="margin-bottom:12px;">Class Summary — {{ selected_date }}</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Class</th><th>Total Students</th><th>Present</th><th>Late</th><th>Absent</th><th>Attendance %</th></tr>
+      </thead>
+      <tbody>
+        {% for s in summaries %}
+        <tr>
+          <td><strong>{{ s.class_name }} ({{ s.section }})</strong></td>
+          <td>{{ s.total_students }}</td>
+          <td><span class="badge badge-present">{{ s.present_count }}</span></td>
+          <td><span class="badge badge-late">{{ s.late_count }}</span></td>
+          <td><span class="badge badge-absent">{{ s.absent_count }}</span></td>
+          <td><strong>{{ s.attendance_percentage or 0 }}%</strong></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="muted">No summary data for this date.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <h2 class="card-title" style="margin-bottom:12px;">Student Details</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Roll #</th><th>Name</th><th>Class</th><th>Status</th><th>Time</th><th>Method</th></tr>
+      </thead>
+      <tbody>
+        {% for r in details %}
+        <tr>
+          <td>{{ r.roll_number }}</td>
+          <td><strong>{{ r.student_name }}</strong></td>
+          <td>{{ r.class_name }} ({{ r.section }})</td>
+          <td><span class="badge badge-{{ r.status }}">{{ r.status }}</span></td>
+          <td>{{ r.scan_time or '-' }}</td>
+          <td>{{ r.method }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="muted">No student records for this date.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

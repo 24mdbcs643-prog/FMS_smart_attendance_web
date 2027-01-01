@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard — {{ today }}{% endblock %}
+{% block content %}
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-label">Total Students</div>
+    <div class="stat-value primary">{{ stats.total_students }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Present Today</div>
+    <div class="stat-value success">{{ stats.present_today }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Late Today</div>
+    <div class="stat-value warning">{{ stats.late_today }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Absent Today</div>
+    <div class="stat-value danger">{{ stats.absent_today }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Unmarked</div>
+    <div class="stat-value">{{ stats.unmarked_today }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Quick Actions</h2>
+    <span class="muted">
+      Start time: <strong>{{ settings.school_start_time }}</strong> •
+      Closing time: <strong>{{ settings.closing_time }}</strong> •
+      SMS SIM: <strong>{{ settings.sms_sender_number }}</strong>
+    </span>
+  </div>
+  <div class="inline-actions">
+    <a href="{{ url_for('attendance.scan_page') }}" class="btn btn-primary">Open QR Scanner</a>
+    <a href="{{ url_for('students.list_students') }}" class="btn btn-secondary">View Students</a>
+    <a href="{{ url_for('reports.daily_report') }}" class="btn btn-secondary">Daily Report</a>
+    <a href="{{ url_for('reports.monthly_report') }}" class="btn btn-secondary">Monthly Report</a>
+    {% if current_user.role in ('admin', 'principal') %}
+    <form method="POST" action="{{ url_for('attendance.mark_absent_now') }}" style="display:inline;" onsubmit="return confirm('Mark all unmarked students as ABSENT for today?');">
+      <button type="submit" class="btn btn-danger">Mark Unmarked Absent Now</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Upcoming Academic Calendar</h2>
+      <a href="{{ url_for('calendar.list_entries') }}" class="btn btn-outline btn-sm">Manage</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Date</th><th>Class</th><th>Subject</th><th>Type</th></tr>
+        </thead>
+        <tbody>
+          {% for e in upcoming_events %}
+          <tr>
+            <td>{{ e.event_date }}</td>
+            <td>{{ e.class_name }} ({{ e.section }})</td>
+            <td>{{ e.subject }}</td>
+            <td><span class="badge badge-info">{{ e.entry_type }}</span></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="muted">No upcoming events.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if sms_stats %}
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">School SIM SMS Queue</h2>
+      <a href="{{ url_for('sms.queue') }}" class="btn btn-outline btn-sm">Open Queue</a>
+    </div>
+    <div class="stats-grid" style="margin-bottom:0;">
+      <div class="stat-card">
+        <div class="stat-label">Pending</div>
+        <div class="stat-value warning">{{ sms_stats.pending_count or 0 }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Sent</div>
+        <div class="stat-value success">{{ sms_stats.sent_count or 0 }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Failed</div>
+        <div class="stat-value danger">{{ sms_stats.failed_count or 0 }}</div>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Your Assigned Classes</h2></div>
+    <ul>
+      {% for c in accessible_classes %}
+        <li style="margin:6px 0;"><strong>{{ c.class_name }} ({{ c.section }})</strong>
+          {% if c.incharge_teacher_id == current_user.id %}<span class="badge badge-success">In-Charge</span>{% endif %}
+        </li>
+      {% else %}
+        <li class="muted">No classes assigned yet. Contact admin or principal.</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+</div>
+
+{% if current_user.role == 'admin' and recent_logs %}
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Recent Activity Log</h2>
+    <a href="{{ url_for('users.activity_logs') }}" class="btn btn-outline btn-sm">View All</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>When</th><th>User</th><th>Action</th><th>Details</th></tr></thead>
+      <tbody>
+        {% for log in recent_logs %}
+        <tr>
+          <td class="muted">{{ log.created_at }}</td>
+          <td>{{ log.username or 'system' }}</td>
+          <td><span class="badge badge-info">{{ log.action }}</span></td>
+          <td>{{ log.details or '-' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

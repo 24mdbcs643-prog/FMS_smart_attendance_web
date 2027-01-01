@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Academic Calendar{% endblock %}
+{% block public_content %}
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h1 class="page-heading">Public Academic Calendar</h1>
+      <p class="muted">Viva dates, assignment due dates, test dates, and exam paper dates by class.</p>
+    </div>
+  </div>
+
+  <form method="GET" class="form-grid" style="align-items:end;margin-bottom:18px;">
+    <div class="form-group" style="margin:0;">
+      <label>Class & Section</label>
+      <select name="class_id">
+        <option value="">All Classes</option>
+        {% for c in classes %}
+          <option value="{{ c.id }}" {% if selected_class_id == c.id %}selected{% endif %}>
+            {{ c.class_name }} ({{ c.section }})
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group" style="margin:0;">
+      <label>Entry Type</label>
+      <select name="entry_type">
+        <option value="">All Types</option>
+        {% for t in ('viva', 'assignment', 'test', 'paper') %}
+          <option value="{{ t }}" {% if selected_type == t %}selected{% endif %}>{{ t|title }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <button type="submit" class="btn btn-primary">Filter</button>
+      <a href="{{ url_for('public.public_calendar') }}" class="btn btn-secondary">Reset</a>
+    </div>
+  </form>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Time</th>
+          <th>Class</th>
+          <th>Type</th>
+          <th>Subject</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in entries %}
+        <tr>
+          <td><strong>{{ e.event_date }}</strong></td>
+          <td>{{ e.event_time or '-' }}</td>
+          <td>{{ e.class_name }} ({{ e.section }})</td>
+          <td><span class="badge badge-info">{{ e.entry_type }}</span></td>
+          <td>{{ e.subject }}</td>
+          <td>{{ e.notes or '-' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="muted" style="text-align:center;padding:24px;">No calendar entries found for the selected filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

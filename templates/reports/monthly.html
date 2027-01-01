@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Monthly Attendance Report{% endblock %}
+{% block page_title %}Monthly Attendance Percentage{% endblock %}
+{% block content %}
+<div class="card">
+  <form method="GET" class="inline-actions" style="justify-content:space-between;">
+    <div class="inline-actions">
+      <input type="number" name="year" value="{{ selected_year }}" min="2020" max="2099" style="width:100px;">
+      <select name="month" style="width:auto;">
+        {% for m in range(1, 13) %}
+          <option value="{{ m }}" {% if selected_month == m %}selected{% endif %}>Month {{ '%02d'|format(m) }}</option>
+        {% endfor %}
+      </select>
+      <select name="class_id" style="width:auto;">
+        <option value="">All Classes</option>
+        {% for c in classes %}
+          <option value="{{ c.id }}" {% if selected_class_id == c.id %}selected{% endif %}>{{ c.class_name }} ({{ c.section }})</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-primary">View Report</button>
+    </div>
+    <a href="{{ url_for('reports.monthly_report', year=selected_year, month=selected_month, class_id=selected_class_id, export='csv') }}" class="btn btn-success">Export CSV</a>
+  </form>
+</div>
+
+<div class="card">
+  <h2 class="card-title" style="margin-bottom:12px;">Student Monthly Summary ({{ selected_year }}-{{ '%02d'|format(selected_month) }})</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Roll #</th>
+          <th>Student Name</th>
+          <th>Class</th>
+          <th>Total Days</th>
+          <th>Present</th>
+          <th>Late</th>
+          <th>Absent</th>
+          <th>Percentage</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>{{ r.roll_number }}</td>
+          <td><strong>{{ r.student_name }}</strong></td>
+          <td>{{ r.class_name }} ({{ r.section }})</td>
+          <td>{{ r.total_days }}</td>
+          <td><span class="badge badge-present">{{ r.present_days }}</span></td>
+          <td><span class="badge badge-late">{{ r.late_days }}</span></td>
+          <td><span class="badge badge-absent">{{ r.absent_days }}</span></td>
+          <td><strong>{{ r.attendance_percentage }}%</strong></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="muted" style="text-align:center;padding:24px;">No attendance data found for this month.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

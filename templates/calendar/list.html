@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Manage Academic Calendar{% endblock %}
+{% block page_title %}Manage Academic Calendar{% endblock %}
+{% block content %}
+<div class="card">
+  <h2 class="card-title" style="margin-bottom:12px;">Add Calendar Entry</h2>
+  <form method="POST" action="{{ url_for('calendar.create_entry') }}" class="form-grid">
+    <div class="form-group">
+      <label>Class *</label>
+      <select name="class_id" required>
+        {% for c in classes %}
+          <option value="{{ c.id }}" {% if selected_class_id == c.id %}selected{% endif %}>{{ c.class_name }} ({{ c.section }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Subject *</label>
+      <input type="text" name="subject" placeholder="e.g. Mathematics" required>
+    </div>
+    <div class="form-group">
+      <label>Type *</label>
+      <select name="entry_type" required>
+        <option value="viva">Viva</option>
+        <option value="assignment">Assignment</option>
+        <option value="test">Test</option>
+        <option value="paper">Paper</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Date *</label>
+      <input type="date" name="event_date" required>
+    </div>
+    <div class="form-group">
+      <label>Time</label>
+      <input type="time" name="event_time">
+    </div>
+    <div class="form-group">
+      <label>Notes</label>
+      <input type="text" name="notes" placeholder="Optional details">
+    </div>
+    <div style="display:flex;align-items:end;margin-bottom:12px;">
+      <button type="submit" class="btn btn-primary" style="width:100%;">Add Entry</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Calendar Entries</h2>
+    <div class="inline-actions">
+      <form method="GET" class="inline-actions">
+        <select name="class_id" style="width:auto;" onchange="this.form.submit()">
+          <option value="">All My Classes</option>
+          {% for c in classes %}
+            <option value="{{ c.id }}" {% if selected_class_id == c.id %}selected{% endif %}>{{ c.class_name }} ({{ c.section }})</option>
+          {% endfor %}
+        </select>
+      </form>
+      <a href="{{ url_for('public.public_calendar', class_id=selected_class_id) }}" target="_blank" class="btn btn-outline btn-sm">Open Public Link ↗</a>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Date</th><th>Time</th><th>Class</th><th>Type</th><th>Subject</th><th>Notes</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for e in entries %}
+        <tr>
+          <td><strong>{{ e.event_date }}</strong></td>
+          <td>{{ e.event_time or '-' }}</td>
+          <td>{{ e.class_name }} ({{ e.section }})</td>
+          <td><span class="badge badge-info">{{ e.entry_type }}</span></td>
+          <td>{{ e.subject }}</td>
+          <td>{{ e.notes or '-' }}</td>
+          <td>
+            <div class="inline-actions">
+              <button type="button" class="btn btn-outline btn-sm"
+                onclick="openEditCal({{ e.id }}, {{ e.class_id }}, {{ e.subject|tojson }}, {{ e.entry_type|tojson }}, {{ e.event_date|string|tojson }}, {{ (e.event_time|string if e.event_time else '')|tojson }}, {{ (e.notes or '')|tojson }})">
+                Edit
+              </button>
+              <form method="POST" action="{{ url_for('calendar.delete_entry', entry_id=e.id) }}" onsubmit="return confirm('Delete this calendar entry?');">
+                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="muted" style="text-align:center;padding:24px;">No calendar entries yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="editCalModal">
+  <div class="modal-box">
+    <h3 class="card-title" style="margin-bottom:14px;">Edit Calendar Entry</h3>
+    <form method="POST" id="editCalForm">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Class</label>
+          <select name="class_id" id="ecal_class" required>
+            {% for c in classes %}
+              <option value="{{ c.id }}">{{ c.class_name }} ({{ c.section }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Type</label>
+          <select name="entry_type" id="ecal_type" required>
+            <option value="viva">Viva</option>
+            <option value="assignment">Assignment</option>
+            <option value="test">Test</option>
+            <option value="paper">Paper</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Subject</label>
+        <input type="text" name="subject" id="ecal_subject" required>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" name="event_date" id="ecal_date" required>
+        </div>
+        <div class="form-group">
+          <label>Time</label>
+          <input type="time" name="event_time" id="ecal_time">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Notes</label>
+        <textarea name="notes" id="ecal_notes" rows="2"></textarea>
+      </div>
+      <div class="inline-actions" style="justify-content:flex-end;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('editCalModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function openEditCal(id, classId, subject, type, dateStr, timeStr, notes) {
+  document.getElementById("editCalForm").action = `/calendar-manage/${id}/edit`;
+  document.getElementById("ecal_class").value = classId;
+  document.getElementById("ecal_subject").value = subject;
+  document.getElementById("ecal_type").value = type;
+  document.getElementById("ecal_date").value = dateStr;
+  document.getElementById("ecal_time").value = timeStr ? timeStr.slice(0, 5) : "";
+  document.getElementById("ecal_notes").value = notes;
+  openModal("editCalModal");
+}
+</script>
+{% endblock %}

@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Classes & In-Charges{% endblock %}
+{% block page_title %}Classes, Sections & In-Charges{% endblock %}
+{% block content %}
+{% if current_user.role == 'admin' %}
+<div class="card">
+  <h2 class="card-title" style="margin-bottom:14px;">Add Class & Section</h2>
+  <form method="POST" action="{{ url_for('classes.create_class') }}" class="form-grid">
+    <div class="form-group">
+      <label>Class Name *</label>
+      <input type="text" name="class_name" placeholder="e.g. Grade 9" required>
+    </div>
+    <div class="form-group">
+      <label>Section *</label>
+      <input type="text" name="section" value="A" placeholder="e.g. A, B" required>
+    </div>
+    <div class="form-group">
+      <label>Class In-Charge</label>
+      <select name="incharge_teacher_id">
+        <option value="">-- None --</option>
+        {% for t in teachers %}
+          <option value="{{ t.id }}">{{ t.full_name }} (@{{ t.username }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="display:flex;align-items:end;margin-bottom:12px;">
+      <button type="submit" class="btn btn-primary" style="width:100%;">Add Class</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2 class="card-title" style="margin-bottom:14px;">All Classes</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Class & Section</th>
+          <th>Students</th>
+          <th>Class In-Charge</th>
+          <th>Assigned Teachers</th>
+          {% if current_user.role == 'admin' %}<th>Actions</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in classes %}
+        <tr>
+          <td><strong>{{ c.class_name }} ({{ c.section }})</strong></td>
+          <td>{{ c.student_count }}</td>
+          <td>
+            <form method="POST" action="{{ url_for('classes.set_incharge', class_id=c.id) }}" class="inline-actions">
+              <select name="incharge_teacher_id" style="width:auto;min-width:150px;">
+                <option value="">-- None --</option>
+                {% for t in teachers %}
+                  <option value="{{ t.id }}" {% if c.incharge_teacher_id == t.id %}selected{% endif %}>{{ t.full_name }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn btn-secondary btn-sm">Save</button>
+            </form>
+          </td>
+          <td>
+            <div style="margin-bottom:6px;">
+              {% for t in assigned_map.get(c.id, []) %}
+                <span class="badge badge-info" style="margin:2px;">
+                  {{ t.full_name }}
+                  <form method="POST" action="{{ url_for('classes.remove_teacher', class_id=c.id, teacher_id=t.teacher_id) }}" style="display:inline;">
+                    <button type="submit" style="border:none;background:none;cursor:pointer;color:inherit;font-weight:900;">×</button>
+                  </form>
+                </span>
+              {% else %}
+                <span class="muted">None</span>
+              {% endfor %}
+            </div>
+            <form method="POST" action="{{ url_for('classes.assign_teacher', class_id=c.id) }}" class="inline-actions">
+              <select name="teacher_id" style="width:auto;min-width:140px;" required>
+                <option value="">Assign teacher...</option>
+                {% for t in teachers %}
+                  <option value="{{ t.id }}">{{ t.full_name }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn btn-outline btn-sm">Add</button>
+            </form>
+          </td>
+          {% if current_user.role == 'admin' %}
+          <td>
+            <div class="inline-actions">
+              <button type="button" class="btn btn-outline btn-sm"
+                onclick="openEditClass({{ c.id }}, {{ c.class_name|tojson }}, {{ c.section|tojson }}, {{ c.incharge_teacher_id or 'null' }})">
+                Edit
+              </button>
+              <form method="POST" action="{{ url_for('classes.delete_class', class_id=c.id) }}" onsubmit="return confirm('Delete this class?');">
+                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+              </form>
+            </div>
+          </td>
+          {% endif %}
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="muted">No classes created yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if current_user.role == 'admin' %}
+<div class="modal-backdrop" id="editClassModal">
+  <div class="modal-box">
+    <h3 class="card-title" style="margin-bottom:14px;">Edit Class</h3>
+    <form method="POST" id="editClassForm">
+      <div class="form-group">
+        <label>Class Name</label>
+        <input type="text" name="class_name" id="ec_name" required>
+      </div>
+      <div class="form-group">
+        <label>Section</label>
+        <input type="text" name="section" id="ec_section" required>
+      </div>
+      <div class="form-group">
+        <label>Class In-Charge</label>
+        <select name="incharge_teacher_id" id="ec_incharge">
+          <option value="">-- None --</option>
+          {% for t in teachers %}
+            <option value="{{ t.id }}">{{ t.full_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="inline-actions" style="justify-content:flex-end;margin-top:12px;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('editClassModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+function openEditClass(id, name, section, inchargeId) {
+  document.getElementById("editClassForm").action = `/classes/${id}/edit`;
+  document.getElementById("ec_name").value = name;
+  document.getElementById("ec_section").value = section;
+  document.getElementById("ec_incharge").value = inchargeId || "";
+  openModal("editClassModal");
+}
+</script>
+{% endblock %}

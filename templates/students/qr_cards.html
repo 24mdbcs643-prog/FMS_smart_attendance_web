@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Print QR Cards{% endblock %}
+{% block page_title %}Printable Student QR Cards{% endblock %}
+{% block content %}
+<div class="card no-print">
+  <form method="GET" class="inline-actions" style="justify-content:space-between;">
+    <div class="inline-actions">
+      <label for="class_id" style="font-weight:600;">Select Class:</label>
+      <select name="class_id" id="class_id" style="width:auto;min-width:190px;" onchange="this.form.submit()">
+        {% for c in classes %}
+          <option value="{{ c.id }}" {% if selected_class and selected_class.id == c.id %}selected{% endif %}>
+            {{ c.class_name }} ({{ c.section }})
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="inline-actions">
+      <button type="button" class="btn btn-primary" onclick="window.print()">Print QR Cards</button>
+      <a href="{{ url_for('students.list_students', class_id=selected_class.id if selected_class else None) }}" class="btn btn-secondary">Back</a>
+    </div>
+  </form>
+</div>
+
+{% if selected_class %}
+  <h2 class="no-print" style="margin-bottom:14px;">{{ school_name }} — {{ selected_class.class_name }} ({{ selected_class.section }})</h2>
+  <div class="qr-cards-grid">
+    {% for s in students %}
+    <div class="qr-card">
+      <div class="qr-card-school">
+        <img src="{{ url_for('static', filename='images/fms-logo.jpg') }}" alt="Logo" class="qr-card-logo">
+        <span>{{ school_name }}</span>
+      </div>
+      <img src="{{ s.qr_data_uri }}" alt="QR for {{ s.roll_number }}">
+      <div class="qr-card-name">{{ s.full_name }}</div>
+      <div class="qr-card-meta">Roll #: <strong>{{ s.roll_number }}</strong></div>
+      <div class="qr-card-meta">{{ s.class_name }} ({{ s.section }})</div>
+      <div class="qr-card-meta">S/O: {{ s.father_name }}</div>
+      <div class="qr-card-token">{{ s.qr_code }}</div>
+    </div>
+    {% else %}
+      <p class="muted">No students found in this class.</p>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

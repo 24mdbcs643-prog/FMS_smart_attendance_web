@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ school_settings.school_name }}{% endblock %} | Smart Attendance</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  {% if current_user %}
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <img src="{{ url_for('static', filename='images/fms-logo.jpg') }}" alt="FMS Logo" class="brand-logo">
+        <span>{{ school_settings.school_name }}</span>
+      </div>
+
+      <a class="nav-link {% if request.endpoint == 'dashboard.index' %}active{% endif %}" href="{{ url_for('dashboard.index') }}">Dashboard</a>
+      <a class="nav-link {% if request.endpoint == 'attendance.scan_page' %}active{% endif %}" href="{{ url_for('attendance.scan_page') }}">Scan QR Attendance</a>
+      <a class="nav-link {% if request.endpoint == 'attendance.list_attendance' %}active{% endif %}" href="{{ url_for('attendance.list_attendance') }}">Attendance Log</a>
+
+      <div class="nav-section">Academics</div>
+      <a class="nav-link {% if request.endpoint == 'students.list_students' %}active{% endif %}" href="{{ url_for('students.list_students') }}">Students</a>
+      <a class="nav-link {% if request.endpoint == 'students.qr_cards' %}active{% endif %}" href="{{ url_for('students.qr_cards') }}">Print QR Cards</a>
+      <a class="nav-link {% if request.endpoint == 'calendar.list_entries' %}active{% endif %}" href="{{ url_for('calendar.list_entries') }}">Academic Calendar</a>
+      <a class="nav-link" href="{{ url_for('public.public_calendar') }}" target="_blank">Public Calendar ↗</a>
+
+      <div class="nav-section">Reports</div>
+      <a class="nav-link {% if request.endpoint == 'reports.daily_report' %}active{% endif %}" href="{{ url_for('reports.daily_report') }}">Daily Report</a>
+      <a class="nav-link {% if request.endpoint == 'reports.monthly_report' %}active{% endif %}" href="{{ url_for('reports.monthly_report') }}">Monthly Report</a>
+
+      {% if current_user.role in ('admin', 'principal') %}
+      <div class="nav-section">Management</div>
+      <a class="nav-link {% if request.endpoint == 'classes.list_classes' %}active{% endif %}" href="{{ url_for('classes.list_classes') }}">Classes & In-Charges</a>
+      <a class="nav-link {% if request.endpoint == 'users.list_users' %}active{% endif %}" href="{{ url_for('users.list_users') }}">Users & Roles</a>
+      <a class="nav-link {% if request.endpoint == 'sms.queue' %}active{% endif %}" href="{{ url_for('sms.queue') }}">SMS Queue</a>
+      <a class="nav-link {% if request.endpoint == 'users.activity_logs' %}active{% endif %}" href="{{ url_for('users.activity_logs') }}">Activity Log</a>
+      {% endif %}
+
+      {% if current_user.role == 'admin' %}
+      <a class="nav-link {% if request.endpoint == 'settings.index' %}active{% endif %}" href="{{ url_for('settings.index') }}">Settings</a>
+      {% endif %}
+
+      <div class="sidebar-footer">
+        <div class="user-pill">
+          <div><strong>{{ current_user.full_name }}</strong></div>
+          <div style="font-size:0.78rem;color:#94a3b8;">@{{ current_user.username }}</div>
+          <span class="role-tag">{{ current_user.role }}</span>
+        </div>
+        <form method="POST" action="{{ url_for('public.logout') }}">
+          <button type="submit" class="btn btn-outline btn-sm" style="width:100%;color:#e2e8f0;border-color:#475569;">Logout</button>
+        </form>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <button type="button" class="menu-toggle" onclick="toggleSidebar()" aria-label="Toggle Menu">☰</button>
+          <div class="page-heading" style="margin:0;font-size:1.1rem;">{% block page_title %}{{ school_settings.school_name }}{% endblock %}</div>
+        </div>
+        <div class="inline-actions">
+          <a href="{{ url_for('attendance.scan_page') }}" class="btn btn-primary btn-sm">Scan QR</a>
+        </div>
+      </header>
+
+      <main class="content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for cat, msg in messages %}
+              <div class="alert alert-{{ cat }}">{{ msg }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  {% else %}
+  <div class="public-shell">
+  <header class="public-header">
+    <div style="display:flex;align-items:center;gap:10px;font-weight:700;">
+      <img src="{{ url_for('static', filename='images/fms-logo.jpg') }}" alt="FMS Logo" class="brand-logo">
+      <span>{{ school_settings.school_name }}</span>
+    </div>
+    <nav class="inline-actions">
+      <a href="{{ url_for('public.public_calendar') }}" class="btn btn-sm" style="color:#fff;">Academic Calendar</a>
+      <a href="{{ url_for('public.login') }}" class="btn btn-primary btn-sm">Staff Login</a>
+    </nav>
+  </header>
+  <main class="content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for cat, msg in messages %}
+          <div class="alert alert-{{ cat }}">{{ msg }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+    {% block public_content %}{% endblock %}
+  </main>
+  </div>
+  {% endif %}
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,15 @@
+runtime: python311
+entrypoint: gunicorn -b :$PORT app:app
+
+env_variables:
+  FLASK_ENV: "production"
+  APP_TIMEZONE: "Asia/Karachi"
+  # Set sensitive secrets (SECRET_KEY, DB_*, SMS_GATEWAY_*, GOOGLE_CLIENT_*)
+  # via Secret Manager or your deployment config — never commit real passwords here.
+
+handlers:
+  - url: /static
+    static_dir: static
+  - url: /.*
+    script: auto
+    secure: always

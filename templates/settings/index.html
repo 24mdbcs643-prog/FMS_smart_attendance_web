@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}School Settings{% endblock %}
+{% block page_title %}School Settings{% endblock %}
+{% block content %}
+<div class="card" style="max-width:640px;">
+  <h2 class="card-title" style="margin-bottom:6px;">Attendance & SMS Configuration</h2>
+  <p class="muted" style="margin-bottom:18px;">Nothing is hardcoded — update your school times and SMS sender SIM number here anytime.</p>
+
+  <form method="POST">
+    <div class="form-group">
+      <label>School Name</label>
+      <input type="text" name="school_name" value="{{ settings.school_name }}" required>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>School Start Time (After = LATE)</label>
+        <input type="time" name="school_start_time" value="{{ settings.school_start_time }}" required>
+      </div>
+      <div class="form-group">
+        <label>Closing Time (Auto-Absent Cutoff)</label>
+        <input type="time" name="closing_time" value="{{ settings.closing_time }}" required>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>School SMS Sender SIM Number (Android Gateway Phone)</label>
+      <input type="tel" name="sms_sender_number" value="{{ settings.sms_sender_number }}" required>
+      <p class="muted" style="margin-top:4px;">
+        Gateway address and API key are stored securely in the <code>.env</code> file
+        ({% if gateway_configured %}currently configured{% else %}not configured yet{% endif %}).
+      </p>
+    </div>
+    <div class="form-group">
+      <label>SMS Notifications</label>
+      <select name="sms_enabled">
+        <option value="1" {% if settings.sms_enabled == '1' %}selected{% endif %}>Enabled (queue SMS automatically)</option>
+        <option value="0" {% if settings.sms_enabled == '0' %}selected{% endif %}>Disabled</option>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Save Settings</button>
+  </form>
+</div>
+{% endblock %}

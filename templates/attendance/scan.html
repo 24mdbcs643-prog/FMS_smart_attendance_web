@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}QR Attendance Scanner{% endblock %}
+{% block page_title %}Scan QR Attendance — {{ today }}{% endblock %}
+{% block head %}
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
+{% endblock %}
+{% block content %}
+<div class="grid-2">
+  <div class="card" style="text-align:center;">
+    <h2 class="card-title" style="margin-bottom:8px;">Phone Camera QR Scanner</h2>
+    <p class="muted" style="margin-bottom:14px;">
+      Start time: <strong>{{ settings.school_start_time }}</strong> (after this = LATE).
+      Works directly in mobile browsers over HTTPS.
+    </p>
+    <div id="qr-reader"></div>
+    <div class="inline-actions" style="justify-content:center;margin-top:14px;">
+      <button type="button" class="btn btn-primary" id="btn-start-scan" onclick="startScanner()">Start Camera</button>
+      <button type="button" class="btn btn-danger" id="btn-stop-scan" onclick="stopScanner()" style="display:none;">Stop Camera</button>
+    </div>
+    <div id="scan-result" class="scan-result"></div>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title" style="margin-bottom:8px;">Manual Roll Number Entry</h2>
+    <p class="muted" style="margin-bottom:14px;">Type a student's roll number or QR token if the card is damaged or camera is unavailable.</p>
+    <form id="manual-mark-form" class="inline-actions" style="margin-bottom:20px;">
+      <input type="text" id="manual-code" placeholder="Enter Roll # (e.g. 9A-001) or QR token" style="flex:1;" autocomplete="off" required>
+      <button type="submit" class="btn btn-success">Mark Attendance</button>
+    </form>
+
+    <h3 class="card-title" style="margin-bottom:10px;font-size:1rem;">Recent Scans Today</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Roll #</th><th>Name</th><th>Class</th><th>Status</th><th>Time</th><th>SMS</th></tr>
+        </thead>
+        <tbody id="recent-scans-body">
+          {% for r in recent_scans %}
+          <tr>
+            <td>{{ r.roll_number }}</td>
+            <td><strong>{{ r.student_name }}</strong></td>
+            <td>{{ r.class_name }} ({{ r.section }})</td>
+            <td><span class="badge badge-{{ r.status }}">{{ r.status }}</span></td>
+            <td>{{ r.scan_time or '-' }}</td>
+            <td class="muted">{{ r.method }}</td>
+          </tr>
+          {% else %}
+          <tr id="no-scans-row"><td colspan="6" class="muted">No scans yet today.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/scanner.js') }}"></script>
+{% endblock %}

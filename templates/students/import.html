@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Import Students CSV{% endblock %}
+{% block page_title %}Import Students from CSV{% endblock %}
+{% block content %}
+<div class="card" style="max-width:680px;">
+  <h2 class="card-title" style="margin-bottom:8px;">Bulk CSV Upload</h2>
+  <p class="muted" style="margin-bottom:16px;">
+    Upload a CSV file with columns:
+    <code>full_name, roll_number, class_name, section, student_phone, father_name, parent_phone</code>.
+    QR codes are generated automatically for every imported student.
+  </p>
+  <p style="margin-bottom:16px;">
+    <a href="{{ url_for('students.sample_csv') }}" class="btn btn-outline btn-sm">Download Sample CSV</a>
+  </p>
+  <form method="POST" enctype="multipart/form-data">
+    <div class="form-group">
+      <label>Default Class (used if CSV row has no class_name column)</label>
+      <select name="default_class_id">
+        <option value="">-- Match by CSV class_name & section --</option>
+        {% for c in classes %}
+          <option value="{{ c.id }}">{{ c.class_name }} ({{ c.section }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label>CSV File *</label>
+      <input type="file" name="csv_file" accept=".csv" required>
+    </div>
+    <div class="inline-actions">
+      <button type="submit" class="btn btn-primary">Upload & Import</button>
+      <a href="{{ url_for('students.list_students') }}" class="btn btn-secondary">Back to Students</a>
+    </div>
+  </form>
+
+  {% if errors %}
+  <div class="alert alert-warning" style="margin-top:18px;">
+    <strong>Skipped rows:</strong>
+    <ul style="margin:8px 0 0 18px;">
+      {% for e in errors %}<li>{{ e }}</li>{% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

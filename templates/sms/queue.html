@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}SMS Queue{% endblock %}
+{% block page_title %}School SIM SMS Queue{% endblock %}
+{% block content %}
+<div class="alert {% if gateway_configured %}alert-success{% else %}alert-warning{% endif %}">
+  <strong>Sender SIM Number:</strong> {{ settings.sms_sender_number }} •
+  <strong>Gateway Status:</strong>
+  {% if gateway_configured %}Configured via <code>.env</code>{% else %}Not configured yet — messages stay queued as <strong>pending</strong> until <code>SMS_GATEWAY_URL</code> is set in <code>.env</code>.{% endif %}
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-label">Total Messages</div>
+    <div class="stat-value primary">{{ summary.total_messages or 0 }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Pending</div>
+    <div class="stat-value warning">{{ summary.pending_count or 0 }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Sent</div>
+    <div class="stat-value success">{{ summary.sent_count or 0 }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Failed</div>
+    <div class="stat-value danger">{{ summary.failed_count or 0 }}</div>
+  </div>
+</div>
+
+{% if current_user.role == 'admin' %}
+<div class="grid-2">
+  <div class="card">
+    <h2 class="card-title" style="margin-bottom:8px;">Process / Retry Queue</h2>
+    <p class="muted" style="margin-bottom:12px;">Send all pending messages and retry failed messages via the Android SMS gateway phone.</p>
+    <form method="POST" action="{{ url_for('sms.process_queue_now') }}">
+      <button type="submit" class="btn btn-primary">Send Pending & Retry Failed</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2 class="card-title" style="margin-bottom:8px;">Send Test SMS</h2>
+    <form method="POST" action="{{ url_for('sms.test_sms') }}" class="form-grid">
+      <div class="form-group" style="margin:0;">
+        <input type="tel" name="phone" placeholder="03XXXXXXXXX" required>
+      </div>
+      <div class="form-group" style="margin:0;">
+        <input type="text" name="message" placeholder="Test message from school SIM" required>
+      </div>
+      <button type="submit" class="btn btn-secondary">Send Test</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Queued Messages</h2>
+    <form method="GET" class="inline-actions">
+      <select name="status" style="width:auto;" onchange="this.form.submit()">
+        <option value="">All Status</option>
+        <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+        <option value="sent" {% if status_filter == 'sent' %}selected{% endif %}>Sent</option>
+        <option value="failed" {% if status_filter == 'failed' %}selected{% endif %}>Failed</option>
+      </select>
+    </form>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>To</th>
+          <th>Student</th>
+          <th>Message</th>
+          <th>Status</th>
+          <th>Retries</th>
+          <th>Error / Sent At</th>
+          {% if current_user.role == 'admin' %}<th>Action</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in messages %}
+        <tr>
+          <td>#{{ m.id }}</td>
+          <td>{{ m.recipient_phone }}</td>
+          <td>{{ m.student_name or '-' }}</td>
+          <td style="max-width:340px;">{{ m.message_text }}</td>
+          <td><span class="badge badge-{{ m.status }}">{{ m.status }}</span></td>
+          <td>{{ m.retry_count }}</td>
+          <td class="muted">{{ m.sent_at or m.last_error or '-' }}</td>
+          {% if current_user.role == 'admin' %}
+          <td>
+            {% if m.status != 'sent' %}
+            <form method="POST" action="{{ url_for('sms.retry_one', sms_id=m.id) }}">
+              <button type="submit" class="btn btn-outline btn-sm">Retry</button>
+            </form>
+            {% else %}—{% endif %}
+          </td>
+          {% endif %}
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="muted" style="text-align:center;padding:24px;">No SMS messages in queue.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Attendance Log{% endblock %}
+{% block page_title %}Attendance Log{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <form method="GET" class="inline-actions">
+      <input type="date" name="date" value="{{ selected_date }}" style="width:auto;">
+      <select name="class_id" style="width:auto;">
+        <option value="">All Classes</option>
+        {% for c in classes %}
+          <option value="{{ c.id }}" {% if selected_class_id == c.id %}selected{% endif %}>{{ c.class_name }} ({{ c.section }})</option>
+        {% endfor %}
+      </select>
+      <select name="status" style="width:auto;">
+        <option value="">All Status</option>
+        {% for st in ('present', 'late', 'absent') %}
+          <option value="{{ st }}" {% if selected_status == st %}selected{% endif %}>{{ st|title }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-primary">Filter</button>
+    </form>
+
+    {% if current_user.role in ('admin', 'principal') %}
+    <form method="POST" action="{{ url_for('attendance.mark_absent_now') }}" onsubmit="return confirm('Mark all unmarked students as ABSENT for {{ selected_date }}?');">
+      <input type="hidden" name="date" value="{{ selected_date }}">
+      <button type="submit" class="btn btn-danger">Auto-Mark Absent ({{ selected_date }})</button>
+    </form>
+    {% endif %}
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Roll #</th>
+          <th>Student Name</th>
+          <th>Class</th>
+          <th>Status</th>
+          <th>Scan Time</th>
+          <th>Method</th>
+          <th>Marked By</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in records %}
+        <tr>
+          <td><strong>{{ r.roll_number }}</strong></td>
+          <td>{{ r.student_name }}</td>
+          <td>{{ r.class_name }} ({{ r.section }})</td>
+          <td><span class="badge badge-{{ r.status }}">{{ r.status }}</span></td>
+          <td>{{ r.scan_time or '-' }}</td>
+          <td>{{ r.method }}</td>
+          <td>{{ r.marked_by_name or 'System' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="muted" style="text-align:center;padding:24px;">No attendance records for this date/filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
