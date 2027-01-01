@@ -9,12 +9,12 @@ class Config:
     SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-change-in-production")
     DEBUG = os.getenv("DEBUG", "False").lower() in ("1", "true", "yes")
 
-    # MySQL database connection settings
-    DB_HOST = os.getenv("DB_HOST", "127.0.0.1")
-    DB_PORT = int(os.getenv("DB_PORT", "3306"))
-    DB_USER = os.getenv("DB_USER", "root")
-    DB_PASSWORD = os.getenv("DB_PASSWORD", "")
-    DB_NAME = os.getenv("DB_NAME", "smart_attendance")
+    # MySQL database connection settings (supports DB_* or Railway MYSQL* vars)
+    DB_HOST = os.getenv("DB_HOST") or os.getenv("MYSQLHOST", "127.0.0.1")
+    DB_PORT = int(os.getenv("DB_PORT") or os.getenv("MYSQLPORT", "3306"))
+    DB_USER = os.getenv("DB_USER") or os.getenv("MYSQLUSER", "root")
+    DB_PASSWORD = os.getenv("DB_PASSWORD") or os.getenv("MYSQLPASSWORD", "")
+    DB_NAME = os.getenv("DB_NAME") or os.getenv("MYSQLDATABASE", "smart_attendance")
     DB_SSL_CA = os.getenv("DB_SSL_CA", "").strip() or None
 
     # Android Phone SMS Gateway settings (no paid SMS service)

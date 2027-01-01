@@ -50,6 +50,11 @@ def execute_sql_file(conn, path):
 def main():
     parser = argparse.ArgumentParser(description="Initialize Smart Attendance MySQL database.")
     parser.add_argument("--with-seed", action="store_true", help="Also load sample seed data.")
+    parser.add_argument(
+        "--if-empty",
+        action="store_true",
+        help="Only initialize if the 'users' table does not exist yet.",
+    )
     args = parser.parse_args()
 
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -64,6 +69,11 @@ def main():
                 "CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
             )
             cur.execute(f"USE `{Config.DB_NAME}`")
+            if args.if_empty:
+                cur.execute("SHOW TABLES LIKE 'users'")
+                if cur.fetchone():
+                    print("Database already initialized ('users' table exists). Skipping.")
+                    return
         conn.commit()
 
         print(f"Applying schema: {schema_path} -> DB '{Config.DB_NAME}' ...")
