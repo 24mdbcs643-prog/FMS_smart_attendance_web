@@ -1,5 +1,5 @@
 """Public routes: home, login, Google Sign-In (SSO), logout, first-time setup, and public academic calendar."""
-from flask import Blueprint, render_template, request, redirect, url_for, flash, session
+from flask import Blueprint, render_template, request, redirect, url_for, flash, session, Response
 from werkzeug.security import generate_password_hash, check_password_hash
 from config import Config
 from db import query_one, query_all, execute
@@ -221,3 +221,50 @@ def public_calendar():
         selected_class_id=selected_class_id,
         selected_type=selected_type,
     )
+
+
+@public_bp.route("/robots.txt")
+def robots_txt():
+    """Serve robots.txt so search engines know which public pages to index."""
+    base_url = request.url_root.rstrip("/")
+    lines = [
+        "User-agent: *",
+        "Allow: /",
+        "Allow: /calendar",
+        "Allow: /login",
+        "Disallow: /setup",
+        "Disallow: /dashboard",
+        "Disallow: /attendance",
+        "Disallow: /students",
+        "Disallow: /classes",
+        "Disallow: /users",
+        "Disallow: /reports",
+        "Disallow: /sms",
+        "Disallow: /settings",
+        "Disallow: /logs",
+        f"Sitemap: {base_url}/sitemap.xml",
+    ]
+    return Response("\n".join(lines) + "\n", mimetype="text/plain")
+
+
+@public_bp.route("/sitemap.xml")
+def sitemap_xml():
+    """Serve a dynamic XML sitemap for Google Search Console."""
+    base_url = request.url_root.rstrip("/")
+    pages = [
+        (f"{base_url}/", "daily", "1.0"),
+        (f"{base_url}/calendar", "daily", "0.9"),
+        (f"{base_url}/login", "monthly", "0.7"),
+    ]
+    urls_xml = "\n".join(
+        f"  <url>\n    <loc>{loc}</loc>\n    <changefreq>{freq}</changefreq>\n    <priority>{prio}</priority>\n  </url>"
+        for loc, freq, prio in pages
+    )
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"{urls_xml}\n"
+        "</urlset>\n"
+    )
+    return Response(xml, mimetype="application/xml")
+

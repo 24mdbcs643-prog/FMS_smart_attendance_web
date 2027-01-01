@@ -4,6 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}{{ school_settings.school_name }}{% endblock %} | Smart Attendance</title>
+  <meta name="description" content="{% block meta_description %}{{ school_settings.school_name }} Smart Attendance System — QR code attendance tracking, academic calendar, and student portal.{% endblock %}">
+  <meta name="keywords" content="{{ school_settings.school_name }}, FMS Smart Attendance, Smart Attendance System, QR Attendance, Academic Calendar">
+  <meta name="robots" content="{% block meta_robots %}index, follow{% endblock %}">
+  <link rel="canonical" href="{{ request.base_url }}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ school_settings.school_name }} | Smart Attendance">
+  <meta property="og:description" content="{{ school_settings.school_name }} Smart Attendance System — QR code attendance tracking, academic calendar, and student portal.">
+  <meta property="og:url" content="{{ request.base_url }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   {% block head %}{% endblock %}
 </head>
