@@ -23,6 +23,8 @@
       {% endif %}
       {% if manageable_classes %}
         <button type="button" class="btn btn-primary" onclick="openModal('addStudentModal')">+ Add Student</button>
+      {% elif current_user.role == 'admin' %}
+        <a href="{{ url_for('classes.list_classes') }}" class="btn btn-primary">+ Create Class First</a>
       {% endif %}
     </div>
   </div>

@@ -63,7 +63,22 @@ def index():
 
     sms_stats = None
     if user["role"] in ("admin", "principal"):
-        sms_stats = query_one("SELECT * FROM vw_sms_queue_summary")
+        try:
+            sms_stats = query_one("SELECT * FROM vw_sms_queue_summary")
+        except Exception:
+            try:
+                sms_stats = query_one(
+                    """
+                    SELECT
+                        SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending_count,
+                        SUM(CASE WHEN status = 'sent' THEN 1 ELSE 0 END) AS sent_count,
+                        SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) AS failed_count,
+                        COUNT(*) AS total_count
+                    FROM sms_queue
+                    """
+                )
+            except Exception:
+                sms_stats = {"pending_count": 0, "sent_count": 0, "failed_count": 0, "total_count": 0}
 
     recent_logs = []
     if user["role"] == "admin":
